@@ -90,10 +90,9 @@ def main(matrix, s=15):
         if r.returncode != 10:
             print("NOT SAT"); return
         model = []
-        with open(out) as f:
-            for line in f:
-                if line.startswith("v"):
-                    model += [int(x) for x in line.split()[1:] if int(x) != 0]
+        for line in r.stdout.splitlines():
+            if line.startswith("v"):
+                model += [int(x) for x in line.split()[1:] if int(x) != 0]
         gates, so, ok = decode(N, s, model, ROWS, g)
         print("gates", gates, "output", so, "correct", ok)
         if ok:

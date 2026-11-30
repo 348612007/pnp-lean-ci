@@ -20,10 +20,9 @@ def main(T, s):
             print("NOT SAT")
             return
         model = []
-        with open(out) as f:
-            for line in f:
-                if line.startswith("v"):
-                    model += [int(x) for x in line.split()[1:] if int(x) != 0]
+        for line in r.stdout.splitlines():
+            if line.startswith("v"):
+                model += [int(x) for x in line.split()[1:] if int(x) != 0]
         gates, so, ok, _ = decode(7, s, T, model)
         print("gates", gates, "output", so, "correct", ok)
         if ok:
