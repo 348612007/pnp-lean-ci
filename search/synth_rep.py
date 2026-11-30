@@ -20,9 +20,15 @@ def build_cnf(N, nl, nr, s, matrix):
     F = []
     for j in range(s):
         F.append([P(ix(0, j, 0)), P(ix(0, j, 1)), P(ix(0, j, 2))])
+        for a in range(3):
+            for b in range(a + 1, 3):
+                F.append([Q(ix(0, j, a)), Q(ix(0, j, b))])
     for sd in (1, 2):
         for j in range(s):
             F.append([P(ix(sd, j, k)) for k in range(N + j + 1)])
+            for a in range(N + j + 1):
+                for b in range(a + 1, N + j + 1):
+                    F.append([Q(ix(sd, j, a)), Q(ix(sd, j, b))])
     for sd in (1, 2):
         for j in range(s):
             for r in ROWS:
@@ -42,6 +48,9 @@ def build_cnf(N, nl, nr, s, matrix):
                   [Q(o1), P(w), Q(u1)], [Q(o1), P(w), Q(u2)], [Q(o1), Q(w), P(u1), P(u2)],
                   [Q(o2), P(w)]]
     F.append([P(ix(6, 0, k)) for k in range(N + s + 1)])
+    for a in range(N + s + 1):
+        for b in range(a + 1, N + s + 1):
+            F.append([Q(ix(6, 0, a)), Q(ix(6, 0, b))])
     for r in ROWS:
         for k in range(N + s + 1):
             if k < N:
