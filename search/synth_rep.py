@@ -47,8 +47,10 @@ def build_cnf(N, nl, nr, s, matrix):
             if k < N:
                 if bit(r, k) != g(r):
                     F.append([Q(ix(6, 0, k))])
-            else:
+            elif k < N + s:
                 F.append([Q(ix(6, 0, k)), L(ix(3, k - N, r), g(r))])
+            elif g(r):
+                F.append([Q(ix(6, 0, k))])
     return 7 * (s + 1) * A, F, ROWS, g
 
 def decode(N, s, model, ROWS, g):
