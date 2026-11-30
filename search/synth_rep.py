@@ -95,6 +95,15 @@ def main(matrix, s=15):
         for line in r.stdout.splitlines():
             if line.startswith("v"):
                 model += [int(x) for x in line.split()[1:] if int(x) != 0]
+        val = {x for x in model if x > 0}
+        maxlit = max(abs(x) for c in F for x in c)
+        print("maxlit", maxlit, "nv", nv, flush=True)
+        for idx, c in enumerate(F):
+            if not any((lit > 0 and lit in val) or (lit < 0 and -lit not in val) for lit in c):
+                print("VIOLATED", idx, c[:12], flush=True)
+                break
+        else:
+            print("all clauses satisfied", flush=True)
         gates, so, ok = decode(N, s, model, ROWS, g)
         print("gates", gates, "output", so, "correct", ok)
         if ok:
