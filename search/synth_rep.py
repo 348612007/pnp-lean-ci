@@ -29,9 +29,11 @@ def build_cnf(N, nl, nr, s, matrix):
                 for k in range(N + j + 1):
                     if k < N:
                         F.append([Q(ix(sd, j, k)), L(ix(sd + 3, j, r), bit(r, k))])
-                    else:
+                    elif k < N + j:
                         F.append([Q(ix(sd, j, k)), Q(ix(sd + 3, j, r)), P(ix(3, k - N, r))])
                         F.append([Q(ix(sd, j, k)), P(ix(sd + 3, j, r)), Q(ix(3, k - N, r))])
+                    else:
+                        F.append([Q(ix(sd, j, k)), Q(ix(sd + 3, j, r))])
     for j in range(s):
         for r in ROWS:
             o0, o1, o2 = ix(0, j, 0), ix(0, j, 1), ix(0, j, 2)
