@@ -1,0 +1,19 @@
+name: synth-rep-glucose
+
+on:
+  workflow_dispatch:
+    inputs:
+      matrix:
+        required: true
+      gates:
+        required: true
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet python-sat
+      - run: python3 search/synth_rep_glucose.py "${{ inputs.matrix }}" "${{ inputs.gates }}"
