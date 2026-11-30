@@ -1,0 +1,25 @@
+name: synth-cadical
+
+on:
+  workflow_dispatch:
+    inputs:
+      table:
+        description: '7-input truth table'
+        required: true
+      gates:
+        description: 'Gate bound'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  synth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cadical
+        run: sudo apt-get update -qq && sudo apt-get install -y cadical
+      - name: Run
+        run: python3 search/synth_cadical.py "${{ inputs.table }}" "${{ inputs.gates }}"
