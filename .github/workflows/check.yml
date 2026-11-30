@@ -1,0 +1,127 @@
+name: lean-check
+
+on:
+  push:
+    branches: ['check/**']
+  workflow_dispatch:
+    inputs:
+      upstream:
+        description: 'Upstream ref (branch or commit)'
+        required: false
+        default: 'main'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout the CI repository (candidate files)
+        uses: actions/checkout@v4
+
+      - name: Check out the pinned pequalnp project (sparse, without the 6.6 GB Outside folder)
+        env:
+          UPSTREAM: ${{ inputs.upstream || 'main' }}
+        run: |
+          set -euo pipefail
+          mkdir proofs && cd proofs
+          git init -q
+          git remote add origin https://github.com/open-goat/pequalnp-proofs.git
+          git config core.sparseCheckout true
+          git sparse-checkout init --no-cone
+          cat > .git/info/sparse-checkout <<'EOF'
+          /lean/lakefile.toml
+          /lean/lean-toolchain
+          /lean/lake-manifest.json
+          /lean/PEqualNP.lean
+          /lean/PEqualNP/Defs.lean
+          /lean/PEqualNP/Defs/
+          /lean/PEqualNP/CircuitLowerBounds/
+          /lean/PEqualNP/Gct/
+          /lean/PEqualNP/Library/
+          /lean/PEqualNP/MetaComplexity/
+          /lean/PEqualNP/ProofComplexity/
+          /lean/PEqualNP/Search/
+          EOF
+          git fetch -q --depth 1 origin "$UPSTREAM"
+          git checkout -q FETCH_HEAD
+          test -f lean/lakefile.toml
+          test -f lean/lake-manifest.json
+          mkdir -p lean/PEqualNP/Outside
+          echo "upstream commit: $(git rev-parse HEAD)"
+          du -sh lean
+
+      - name: Copy candidate files into the project
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(candidates/*.lean)
+          if [ ${#files[@]} -eq 0 ]; then echo "no candidates/*.lean"; exit 1; fi
+          printf '%s\n' "${files[@]}" > /tmp/candidates.txt
+          for f in "${files[@]}"; do
+            cp "$f" "proofs/lean/PEqualNP/Outside/$(basename "$f")"
+            echo "candidate: $f"
+          done
+
+      - name: Restore the Lean toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('proofs/lean/lean-toolchain') }}
+
+      - name: Install elan if the cache did not have it
+        run: |
+          set -euo pipefail
+          if [ ! -x "$HOME/.elan/bin/lake" ]; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+            sh /tmp/elan-init.sh -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Restore the Lake workspace (Mathlib sources and oleans)
+        uses: actions/cache@v4
+        with:
+          path: proofs/lean/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('proofs/lean/lake-manifest.json') }}
+
+      - name: Fetch prebuilt Mathlib and build every candidate in one job
+        env:
+          LEAN_NUM_THREADS: '4'
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd proofs/lean
+          lake --version
+          lake exe cache get
+          mods=()
+          while IFS= read -r f; do
+            b=$(basename "$f" .lean)
+            mods+=("PEqualNP.Outside.$b")
+          done < /tmp/candidates.txt
+          echo "building: ${mods[*]}"
+          lake build "${mods[@]}"
+
+      - name: Refuse sorry and report the axioms of each theorem
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd proofs/lean
+          while IFS= read -r f; do
+            b=$(basename "$f" .lean)
+            if grep -nE '(^|[^A-Za-z0-9_])sorry([^A-Za-z0-9_]|$)' "$f"; then
+              echo "REFUSED: $f contains sorry"; exit 1
+            fi
+            cat > "/tmp/Axiom_${b}.lean" <<EOF
+          import PEqualNP.Outside.${b}
+          #print axioms PEqualNP.Outside.${b}
+          EOF
+            out=$(lake env lean "/tmp/Axiom_${b}.lean" 2>&1) || { echo "$out"; exit 1; }
+            echo "$out"
+            if echo "$out" | grep -q 'sorryAx'; then echo "REFUSED: $b depends on sorryAx"; exit 1; fi
+          done < /tmp/candidates.txt
