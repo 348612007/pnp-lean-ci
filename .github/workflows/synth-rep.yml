@@ -1,0 +1,25 @@
+name: synth-rep
+
+on:
+  workflow_dispatch:
+    inputs:
+      matrix:
+        description: '6x6 matrix as a 36-bit decimal integer (bit 6*i+j)'
+        required: true
+      gates:
+        description: 'Gate bound'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  synth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cadical
+        run: sudo apt-get update -qq && sudo apt-get install -y cadical
+      - name: Run
+        run: python3 search/synth_rep.py "${{ inputs.matrix }}" "${{ inputs.gates }}"
