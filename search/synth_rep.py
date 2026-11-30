@@ -20,15 +20,9 @@ def build_cnf(N, nl, nr, s, matrix):
     F = []
     for j in range(s):
         F.append([P(ix(0, j, 0)), P(ix(0, j, 1)), P(ix(0, j, 2))])
-        for a in range(3):
-            for b in range(a + 1, 3):
-                F.append([Q(ix(0, j, a)), Q(ix(0, j, b))])
     for sd in (1, 2):
         for j in range(s):
             F.append([P(ix(sd, j, k)) for k in range(N + j + 1)])
-            for a in range(N + j + 1):
-                for b in range(a + 1, N + j + 1):
-                    F.append([Q(ix(sd, j, a)), Q(ix(sd, j, b))])
     for sd in (1, 2):
         for j in range(s):
             for r in ROWS:
@@ -48,9 +42,6 @@ def build_cnf(N, nl, nr, s, matrix):
                   [Q(o1), P(w), Q(u1)], [Q(o1), P(w), Q(u2)], [Q(o1), Q(w), P(u1), P(u2)],
                   [Q(o2), P(w)]]
     F.append([P(ix(6, 0, k)) for k in range(N + s + 1)])
-    for a in range(N + s + 1):
-        for b in range(a + 1, N + s + 1):
-            F.append([Q(ix(6, 0, a)), Q(ix(6, 0, b))])
     for r in ROWS:
         for k in range(N + s + 1):
             if k < N:
@@ -69,12 +60,33 @@ def decode(N, s, model, ROWS, g):
     def T(kd, j, a): return ((kd * (s + 1) + j) * A + a + 1) in val
     gates = []
     for j in range(s):
-        op = next((t for t in range(3) if T(0, j, t)), None)
-        s1 = next((k for k in range(N + j + 1) if T(1, j, k)), None)
-        s2 = next((k for k in range(N + j + 1) if T(2, j, k)), None)
-        gates.append((op, [k for k in (s1, s2) if k is not None]))
-    so = next(k for k in range(N + s + 1) if T(6, 0, k))
-    def evalrow(r):
+        src1 = [k for k in range(N + j + 1) if T(1, j, k)]
+        src2 = [k for k in range(N + j + 1) if T(2, j, k)]
+        u1 = [T(4, j, r) for r in ROWS]
+        u2 = [T(5, j, r) for r in ROWS]
+        chosen = None
+        for op in range(3):
+            if not T(0, j, op):
+                continue
+            ok = True
+            for idx, r in enumerate(ROWS):
+                w = T(3, j, r)
+                if op == 0:
+                    calc = u1[idx] and u2[idx]
+                elif op == 1:
+                    calc = u1[idx] or u2[idx]
+                else:
+                    calc = True
+                if calc != w:
+                    ok = False
+                    break
+            if ok:
+                chosen = (op, src1[0] if src1 else None, src2[0] if src2 else None)
+                break
+        if chosen is None:
+            return gates, -1, False
+        gates.append((chosen[0], [k for k in chosen[1:] if k is not None]))
+    def evalrow(r, so):
         w = [bool((r >> i) & 1) for i in range(N)]
         for op, ins in gates:
             v = [w[i] if i < len(w) else False for i in ins]
@@ -85,7 +97,10 @@ def decode(N, s, model, ROWS, g):
             else:
                 w.append(True)
         return w[so] if so < len(w) else False
-    return gates, so, all(evalrow(r) == g(r) for r in ROWS)
+    for so in [k for k in range(N + s + 1) if T(6, 0, k)]:
+        if all(evalrow(r, so) == g(r) for r in ROWS):
+            return gates, so, True
+    return gates, -1, False
 
 def main(matrix, s=15):
     nl = nr = 6
