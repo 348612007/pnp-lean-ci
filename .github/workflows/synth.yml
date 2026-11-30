@@ -1,0 +1,30 @@
+name: synth
+
+on:
+  workflow_dispatch:
+    inputs:
+      table:
+        description: '7-input truth table as a decimal integer'
+        required: true
+      gates:
+        description: 'Maximum number of gates'
+        required: false
+        default: '7'
+
+permissions:
+  contents: read
+
+jobs:
+  synth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install python-sat
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet python-sat
+      - name: Synthesize
+        run: |
+          set -euo pipefail
+          python3 search/synth7.py "${{ inputs.table }}" "${{ inputs.gates }}"
