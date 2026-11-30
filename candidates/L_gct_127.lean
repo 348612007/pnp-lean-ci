@@ -17,7 +17,7 @@ lemma digits_two_mul_add_one (n : ℕ) :
   have hmod : (2 * n + 1) % 2 = 1 := by omega
   have hdiv : (2 * n + 1) / 2 = n := by omega
   rw [hmod, hdiv]
-  simp
+  omega
 
 lemma digits_sum_succ_le (n : ℕ) :
     (Nat.digits 2 (n + 1)).sum ≤ (Nat.digits 2 n).sum + 1 := by
@@ -36,16 +36,16 @@ lemma digits_sum_succ_le (n : ℕ) :
     rcases hmod with h0 | h1
     · have hn0 : n = 2 * m := by omega
       have hm0 : m ≠ 0 := by
-        intro hm; subst m; simp at hn0; omega
+        intro hm; subst m; omega
       have hnm : n + 1 = 2 * m + 1 := by omega
       rw [hnm, digits_two_mul_add_one, hn0, digits_two_mul m]
-      omega
+      try omega
     · have hn1 : n = 2 * m + 1 := by omega
       have hnm : n + 1 = 2 * (m + 1) := by omega
       have hmlt : m < n := by omega
       have hih := ih m hmlt
       rw [hnm, digits_two_mul (m + 1), hn1, digits_two_mul_add_one m]
-      omega
+      try omega
 
 lemma digits_sum_add_le (a b : ℕ) :
     (Nat.digits 2 (a + b)).sum ≤ (Nat.digits 2 a).sum + (Nat.digits 2 b).sum := by
@@ -91,8 +91,8 @@ lemma digits_sum_add_le (a b : ℕ) :
         have hb_sum : (Nat.digits 2 b).sum = (Nat.digits 2 mb).sum + 1 := by
           rw [hb1, digits_two_mul_add_one]
         rw [ha0, hb1, show 2 * ma + (2 * mb + 1) = 2 * (ma + mb) + 1 by omega,
-          digits_two_mul_add_one, digits_two_mul ma, hb_sum]
-        omega
+          digits_two_mul_add_one, digits_two_mul ma, digits_two_mul_add_one mb]
+        try omega
       · have ha1 : a = 2 * ma + 1 := by omega
         have hb0 : b = 2 * mb := by omega
         have hlt : (ma + 1) + mb < N := by omega
@@ -100,8 +100,8 @@ lemma digits_sum_add_le (a b : ℕ) :
         have ha_sum : (Nat.digits 2 a).sum = (Nat.digits 2 ma).sum + 1 := by
           rw [ha1, digits_two_mul_add_one]
         rw [ha1, hb0, show 2 * ma + 1 + 2 * mb = 2 * (ma + mb) + 1 by omega,
-          digits_two_mul_add_one, ha_sum, digits_two_mul mb]
-        omega
+          digits_two_mul_add_one, digits_two_mul_add_one ma, digits_two_mul mb]
+        try omega
       · have ha1 : a = 2 * ma + 1 := by omega
         have hb1 : b = 2 * mb + 1 := by omega
         have hlt : ma + (mb + 1) < N := by omega
@@ -109,7 +109,7 @@ lemma digits_sum_add_le (a b : ℕ) :
         have hb_sum : (Nat.digits 2 b).sum = (Nat.digits 2 mb).sum + 1 := by
           rw [hb1, digits_two_mul_add_one]
         rw [ha1, hb1, show 2 * ma + 1 + (2 * mb + 1) = 2 * (ma + mb + 1) by omega,
-          digits_two_mul (ma + mb + 1), digits_two_mul_add_one ma, hb_sum]
+          digits_two_mul (ma + mb + 1), digits_two_mul_add_one ma, digits_two_mul_add_one mb]
         -- goal after rewriting: sum digits (ma+mb+1) <= sum digits ma + 1 + (sum digits mb + 1)
         have hsucc := digits_sum_succ_le (ma + mb)
         omega
