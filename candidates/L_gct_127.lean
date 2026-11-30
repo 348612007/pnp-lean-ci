@@ -17,7 +17,7 @@ lemma digits_two_mul_add_one (n : ℕ) :
   have hmod : (2 * n + 1) % 2 = 1 := by omega
   have hdiv : (2 * n + 1) / 2 = n := by omega
   rw [hmod, hdiv]
-  rw [Nat.add_comm]
+  simp
 
 lemma digits_sum_succ_le (n : ℕ) :
     (Nat.digits 2 (n + 1)).sum ≤ (Nat.digits 2 n).sum + 1 := by
