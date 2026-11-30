@@ -47,9 +47,8 @@ def solve(T, n=7):
             if f0 & ~f1:  # not monotone in this variable
                 continue
             if f0 == f1:
-                best = min(best, cost(f0))
-            else:
-                best = min(best, cost(f0) + cost(f1) + 2)
+                continue
+            best = min(best, cost(f0) + cost(f1) + 2)
         return best
     @lru_cache(maxsize=None)
     def expr(mask):
