@@ -13,7 +13,7 @@ def main(T, s):
             for c in F:
                 f.write(" ".join(map(str, c)) + " 0\n")
         print(f"vars={nv} clauses={len(F)} s={s}", flush=True)
-        r = subprocess.run(["cadical", "-q", "--sat", "--witness", cnf, out],
+        r = subprocess.run(["cadical", "-q", "--sat", "--witness", "--no-binary", cnf, out],
                            capture_output=True, text=True)
         print("cadical exit", r.returncode, r.stdout.strip(), r.stderr.strip()[:300], flush=True)
         if r.returncode != 10:
